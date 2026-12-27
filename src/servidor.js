@@ -45,6 +45,9 @@ const TIPOS = {
   '.lottie': 'application/zip',
 };
 
+// Página de fora do projeto: documento pessoal costuma morar na mesma pasta (Downloads) e site não precisa dele para aparecer.
+const FORA_DO_RESTRITO = ['.txt', '.pdf'];
+
 // Vai dentro de toda página HTML servida: conta ao painel qual página está aberta
 // (para a barra de endereço e o histórico acompanharem) e recarrega, volta ou avança quando o painel pede.
 // O estilo esconde a barra de rolagem do Windows: no celular ela flutua e não ocupa largura.
@@ -85,6 +88,7 @@ function hostLocal(host) {
 class ServidorLocal {
   constructor(raiz) {
     this.raiz = path.resolve(raiz);
+    this.restrito = false; // página de fora do projeto: sem lista de arquivos e só tipos usados em site
     this.hostExterno = null; // endereço encaminhado pelo VS Code em janela remota
     this.http = null;
     this.porta = 0;
@@ -180,6 +184,7 @@ class ServidorLocal {
             if (!this.liberado(indice)) return this.erro(res, 403, t('Hidden file, or outside the project folder.'));
             return this.enviar(req, res, indice, st2);
           }
+          if (this.restrito) return this.erro(res, 403, t('Not available to a page outside your project. To allow it, open its folder in VS Code.'));
           this.listar(req, res, alvo, caminho);
         });
       }
@@ -189,6 +194,9 @@ class ServidorLocal {
 
   enviar(req, res, arquivo, st) {
     const ext = path.extname(arquivo).toLowerCase();
+    if (this.restrito && (!TIPOS[ext] || FORA_DO_RESTRITO.includes(ext))) {
+      return this.erro(res, 403, t('Not available to a page outside your project. To allow it, open its folder in VS Code.'));
+    }
     const cab = { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': 'no-store' };
 
     if (ext === '.html' || ext === '.htm') {

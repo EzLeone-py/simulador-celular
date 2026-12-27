@@ -12,6 +12,7 @@ const registro = {
   abertosFora: [],
   config: {},
   dialogo: null,
+  resposta: undefined, // botão escolhido na pergunta
   editorAtivo: undefined,
 };
 
@@ -113,7 +114,7 @@ module.exports = {
     createWebviewPanel: criarPainel,
     registerWebviewPanelSerializer: () => ({ dispose() {} }),
     createStatusBarItem: () => ({ show() { this.visivel = true; }, hide() { this.visivel = false; }, dispose() {} }),
-    showWarningMessage: (m) => registro.avisos.push(m),
+    showWarningMessage: async (m) => { registro.avisos.push(m); return registro.resposta; },
     showErrorMessage: (m) => registro.avisos.push(m),
     showInputBox: async () => undefined,
     showQuickPick: async (itens) => itens.find((i) => i.id === 'pixel-7'),
@@ -128,7 +129,8 @@ module.exports = {
     }),
     onDidChangeConfiguration: aoMudarConfig,
     onDidSaveTextDocument: aoSalvar,
-    getWorkspaceFolder: () => undefined,
+    isTrusted: true,
+    getWorkspaceFolder: (u) => (registro.projeto && !path.relative(registro.projeto, u.fsPath).startsWith('..') ? { uri: Uri.file(registro.projeto) } : undefined),
     workspaceFolders: undefined,
     createFileSystemWatcher(padrao) {
       const v = { padrao, onDidChange: evento(), onDidCreate: evento(), onDidDelete: evento(), descartado: false, dispose() { this.descartado = true; } };

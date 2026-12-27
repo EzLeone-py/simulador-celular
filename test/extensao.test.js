@@ -150,6 +150,8 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     const arquivo = path.join(site, 'paginas', 'sobre nós.html');
     assert.strictEqual(ext.raizDoSite(arquivo), site, 'a raiz deveria subir até a pasta com index.html');
 
+    reg.projeto = raiz;
+    const avisos = reg.avisos.length;
     await vscode.commands.executeCommand('simCel.abrirArquivo', vscode.Uri.file(arquivo));
     await espera(50);
     const c = ultima(painel, 'carregar');
@@ -158,6 +160,8 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     assert.match(c.url, /^http:\/\/127\.0\.0\.1:\d+\/paginas\/sobre%20n%C3%B3s\.html$/);
     assert.strictEqual(reg.paineis.length, 1, 'não pode abrir um segundo painel');
 
+    assert.strictEqual(reg.avisos.length, avisos, 'página do projeto abre sem pergunta');
+    assert.strictEqual((await fetch(new URL('/paginas/', c.url))).status, 200, 'projeto continua com a lista de arquivos');
     const r = await fetch(c.url);
     const corpo = await r.text();
     assert.strictEqual(r.status, 200);
@@ -215,6 +219,39 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     assert.strictEqual((await fetch(c.url)).status, 200);
     assert.strictEqual(ultima(novo, 'init').estado.aparelho, 'pixel-7');
     novo.dispose();
+  });
+
+  await t.test('HTML de fora do projeto: pergunta uma vez por pasta e não entrega a pasta', async () => {
+    const baixados = fs.mkdtempSync(path.join(os.tmpdir(), 'simcel-baixados-'));
+    for (const [n, v] of [['a.html', '<p>a</p>'], ['b.html', '<p>b</p>'], ['e.css', 'p{}'], ['conta.pdf', 'VAZOU'], ['senhas.txt', 'VAZOU'], ['x.xlsx', 'VAZOU']]) fs.writeFileSync(path.join(baixados, n), v);
+    await vscode.commands.executeCommand('simCel.abrir');
+    const p = reg.paineis[reg.paineis.length - 1];
+    await p.doPainel({ tipo: 'pronto' });
+    const abrir = async (n) => { await vscode.commands.executeCommand('simCel.abrirArquivo', vscode.Uri.file(path.join(baixados, n))); return ultima(p, 'carregar').url; };
+    const antes = reg.avisos.length;
+
+    assert.strictEqual(await abrir('a.html'), '', 'cancelou: não abre');
+    assert.strictEqual(memoria.get('simCel.estado').fonte, null, 'cancelou: não volta sozinho depois');
+    reg.resposta = 'Open page';
+    const url = await abrir('a.html');
+    reg.resposta = undefined;
+    assert.match(await abrir('b.html'), /b\.html$/);
+    assert.strictEqual(reg.avisos.length, antes + 2, 'mesma pasta liberada não pergunta de novo');
+
+    for (const [c, status] of [['a.html', 200], ['e.css', 200], ['', 403], ['conta.pdf', 403], ['senhas.txt', 403], ['x.xlsx', 403]]) {
+      const r = await fetch(new URL('/' + c, url));
+      assert.strictEqual(r.status, status, c);
+      assert.doesNotMatch(await r.text(), /VAZOU|conta\.pdf/);
+    }
+
+    // projeto que a pessoa não marcou como confiável vale como de fora
+    reg.projeto = fs.mkdtempSync(path.join(os.tmpdir(), 'simcel-desconfiado-'));
+    fs.writeFileSync(path.join(reg.projeto, 'c.html'), '<p>c</p>');
+    vscode.workspace.isTrusted = false;
+    await vscode.commands.executeCommand('simCel.abrirArquivo', vscode.Uri.file(path.join(reg.projeto, 'c.html')));
+    assert.strictEqual(ultima(p, 'carregar').url, '');
+    vscode.workspace.isTrusted = true;
+    p.dispose();
   });
 
   await t.test('favoritos com IDs da lista antiga continuam valendo', async () => {

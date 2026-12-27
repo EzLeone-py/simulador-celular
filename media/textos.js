@@ -106,6 +106,9 @@
     'HTML pages': 'Páginas HTML',
     'View on phone': 'Ver no celular',
     'Simulator: I can only open files that are on disk.': 'Simulador: só consigo abrir arquivos que estão no disco.',
+    'Open page': 'Abrir página',
+    'Open {0} in the simulator?': 'Abrir {0} no simulador?',
+    'This page is not in a trusted project. It will be able to read other web files in {0}. Open it only if you know where it came from.': 'Esta página não está em um projeto confiável. Ela vai poder ler outros arquivos de site em {0}. Abra só se você sabe de onde ela veio.',
     'Choose a device': 'Escolha o aparelho',
 
     // páginas de erro
@@ -118,6 +121,7 @@
     'Invalid address.': 'Endereço inválido.',
     'Outside the project folder.': 'Fora da pasta do projeto.',
     'Hidden file, or outside the project folder.': 'Arquivo oculto ou fora da pasta do projeto.',
+    'Not available to a page outside your project. To allow it, open its folder in VS Code.': 'Não disponível para página de fora do seu projeto. Para liberar, abra a pasta dela no VS Code.',
     'Could not find {0} in the project folder.': 'Não achei {0} na pasta do projeto.',
     'Could not read the file.': 'Não consegui ler o arquivo.',
     'Could not read the folder.': 'Não consegui ler a pasta.',

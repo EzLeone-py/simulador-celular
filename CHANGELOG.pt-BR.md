@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md)
 
+## 1.4.2
+
+Segurança:
+
+- Um arquivo HTML fora de um projeto confiável pergunta antes de abrir, uma vez por pasta. Ele não vê a lista de arquivos da pasta nem lê documentos, como `.pdf` e `.txt`.
+- Arquivos do seu projeto, `localhost` e sites da internet abrem como antes.
+
 ## 1.4.1
 
 - **Ajustes de browser**: simule Safari, Chrome, Firefox ou Edge no iPhone, e Chrome, Edge, Firefox ou Samsung Internet no Android, em versão escura ou clara. Também dá para escolher a tela limpa.
