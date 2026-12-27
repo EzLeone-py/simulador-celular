@@ -125,6 +125,8 @@
     'Could not find {0} in the project folder.': 'Não achei {0} na pasta do projeto.',
     'Could not read the file.': 'Não consegui ler o arquivo.',
     'Could not read the folder.': 'Não consegui ler a pasta.',
+    'The certificate of this address could not be verified. This is common for a development server on your network. Open it only if you recognize the address.': 'Não deu para conferir o certificado deste endereço. Isso é comum em servidor de desenvolvimento na sua rede. Abra só se você reconhece o endereço.',
+    'The certificate of {0} changed. Enter the address again to check it.': 'O certificado de {0} mudou. Digite o endereço de novo para conferir.',
     'The address {0} did not respond ({1}).': 'O endereço {0} não respondeu ({1}).',
     'Is it running? Check your project terminal (npm run dev).': 'Ele está rodando? Confira o terminal do projeto (npm run dev).',
     'Check the address and your connection.': 'Confira o endereço e a internet.',

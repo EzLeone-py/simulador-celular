@@ -73,7 +73,9 @@ Many sites refuse to be shown inside another page. To display them, the extensio
 
 This is a development tool, not a browser. Use it with your own sites, and do not type bank or email passwords into it. In a remote window (SSH, WSL, Codespaces), the proxy uses the common address that VS Code forwards: sites opened there share cookies with each other and can be framed by another page. Prefer a local window to test a site with login.
 
-An `.html` file outside a trusted project (a download, for example) asks before it opens, once per file. It can load web files from its own folder, but it cannot list the folder or read `.pdf`, `.txt` and other documents. To remove these limits, open its folder in VS Code and trust it.
+An `.html` file outside a trusted project (a download, for example) asks before it opens, once per file and folder. It can load web files from its own folder, but it cannot list the folder or read `.pdf`, `.txt` and other documents. To remove these limits, open its folder in VS Code and trust it.
+
+An `https` address on your local network (such as `https://192.168.0.10:5173`) asks before it opens when its certificate cannot be verified, and asks again if the certificate changes. `localhost` never asks.
 
 To turn the proxy off, set `simCel.usarIntermediario` to `false`. Back and Forward stop working without it.
 

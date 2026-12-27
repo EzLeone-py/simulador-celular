@@ -3,11 +3,15 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('http');
+const https = require('https');
 const net = require('net');
+const os = require('os');
 const zlib = require('zlib');
 const crypto = require('crypto');
-const { Intermediario, ajustarCsp, ajustarCookie, enderecoLocal, HASH_JS, HASH_CSS } = require('../src/intermediario');
+const { Intermediario, certificadoDuvidoso, ajustarCsp, ajustarCookie, enderecoLocal, HASH_JS, HASH_CSS } = require('../src/intermediario');
 const { JS, ESTILO } = require('../src/servidor');
+
+const { certificado } = require('./certificado');
 
 const nomes = new Map(); // porta -> endereço secreto do intermediário
 
@@ -100,6 +104,105 @@ test('enderecoLocal', () => {
 test('site da internet confere o certificado; endereço local aceita o de desenvolvimento', () => {
   assert.strictEqual(new Intermediario('https://example.com/site/').local, false);
   assert.strictEqual(new Intermediario('https://localhost:5173/').local, true);
+  for (const [u, confere] of [['https://example.com/', true], ['https://192.168.0.7/', true], ['https://10.0.0.2/', true], ['https://localhost/', false], ['https://app.localhost/', false], ['https://127.0.0.1/', false], ['https://[::1]/', false]]) {
+    assert.strictEqual(new Intermediario(u).confere, confere, u);
+  }
+});
+
+test('certificado aceito: só fala com o servidor se for exatamente ele', async (t) => {
+  const vistos = [];
+  const par = certificado();
+  const app = https.createServer(par, (req, res) => {
+    vistos.push(req.url);
+    res.end('segredo do app');
+  });
+  app.on('upgrade', (req, s) => {
+    vistos.push('ws');
+    s.end('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n');
+  });
+  await new Promise((ok) => app.listen(0, '127.0.0.1', ok));
+  const alvo = `https://127.0.0.1:${app.address().port}/`;
+  const certo = new crypto.X509Certificate(par.cert).fingerprint256;
+  const abertos = [];
+  const abrir = async (opcoes) => {
+    const im = await new Intermediario(alvo, opcoes).iniciar();
+    abertos.push(im);
+    nomes.set(im.porta, im.nome);
+    return im;
+  };
+  const ws = (im) => new Promise((ok) => {
+    const s = net.connect(im.porta, '127.0.0.1', () => s.write(`GET / HTTP/1.1\r\nHost: ${im.nome}:${im.porta}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nCookie: sessao=1\r\n\r\n`));
+    let r = '';
+    s.on('data', (d) => { r += d; });
+    s.on('error', () => {});
+    s.on('close', () => ok(r));
+  });
+  t.after(() => {
+    abertos.forEach((im) => im.parar());
+    app.close();
+    app.closeAllConnections();
+  });
+
+  const outro = await abrir({ certificado: 'AA:BB' });
+  const r = await pedir(outro.porta, '/', { Cookie: 'sessao=1' });
+  assert.strictEqual(r.status, 502);
+  assert.match(r.corpo, /certificate of .* changed/);
+  assert.strictEqual(await ws(outro), '');
+  assert.deepStrictEqual(vistos, [], 'certificado trocado: nada pode chegar ao servidor');
+
+  const im = await abrir({ certificado: certo });
+  for (let i = 0; i < 3; i++) assert.strictEqual((await pedir(im.porta, '/ok')).corpo, 'segredo do app');
+  assert.match(await ws(im), /^HTTP\/1\.1 101/);
+  assert.strictEqual((await pedir((await abrir({})).porta, '/')).status, 200, 'nesta máquina passa sem conferir');
+  assert.strictEqual(await certificadoDuvidoso(alvo), '', 'nesta máquina não pergunta');
+
+  // na rede local, sem a pessoa aceitar, não abre
+  const rigoroso = await abrir({});
+  rigoroso.confere = true;
+  const antes = vistos.length;
+  assert.strictEqual((await pedir(rigoroso.porta, '/')).status, 502);
+  assert.strictEqual(vistos.length, antes);
+});
+
+test('certificado aceito: servidor trocado na mesma porta não recebe nada', async (t) => {
+  const vistos = [];
+  const subir = (par, porta) => new Promise((ok) => {
+    const s = https.createServer(par, (req, res) => { vistos.push(req.url); res.end('oi'); });
+    s.listen(porta, '127.0.0.1', () => ok(s));
+  });
+  const par = certificado();
+  const primeiro = await subir(par, 0);
+  const { port } = primeiro.address();
+  const im = await new Intermediario(`https://127.0.0.1:${port}/`, { certificado: new crypto.X509Certificate(par.cert).fingerprint256 }).iniciar();
+  nomes.set(im.porta, im.nome);
+  assert.strictEqual((await pedir(im.porta, '/')).status, 200);
+  const fechou = new Promise((ok) => primeiro.close(ok));
+  primeiro.closeAllConnections();
+  await fechou;
+  const segundo = await subir(certificado(), port);
+  t.after(() => {
+    im.parar();
+    segundo.close();
+    segundo.closeAllConnections();
+  });
+  vistos.length = 0;
+  // só falha no Electron, que mostra o certificado da conexão anterior antes de terminar a nova. Para rodar nele:
+  // ELECTRON_RUN_AS_NODE=1 Code.exe --test test/intermediario.test.js
+  for (let i = 0; i < 3; i++) assert.strictEqual((await pedir(im.porta, '/', { Cookie: 'sessao=1' })).status, 502);
+  assert.deepStrictEqual(vistos, []);
+});
+
+test('certificadoDuvidoso: pergunta só para https da rede local', async (t) => {
+  const ip = Object.values(os.networkInterfaces()).flat().map((i) => i.address).find((a) => enderecoLocal(`http://${a}/`) && !a.startsWith('127.'));
+  if (!ip) return t.skip('máquina sem endereço de rede local');
+  const par = certificado();
+  const app = https.createServer(par, (req, res) => res.end());
+  await new Promise((ok) => app.listen(0, ip, ok));
+  t.after(() => app.close());
+  const alvo = `https://${ip}:${app.address().port}/`;
+  assert.strictEqual(await certificadoDuvidoso(alvo), new crypto.X509Certificate(par.cert).fingerprint256);
+  assert.strictEqual(await certificadoDuvidoso(alvo.replace('https:', 'http:')), '');
+  assert.strictEqual(await certificadoDuvidoso(`https://${ip}:1/`), '', 'fora do ar: quem explica é a página de erro');
 });
 
 test('intermediário de ponta a ponta', async (t) => {

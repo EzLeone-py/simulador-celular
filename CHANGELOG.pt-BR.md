@@ -2,6 +2,18 @@
 
 [English](CHANGELOG.md)
 
+## 1.4.4
+
+Segurança:
+
+- Um endereço `https` da rede local pergunta antes de abrir quando não dá para conferir o certificado. A resposta vale só para aquele certificado: se ele mudar, o simulador não envia nada e pergunta de novo.
+- Um arquivo HTML já aceito pergunta de novo se a pasta que ele pode ler mudar.
+- `localhost`, endereços `http` e sites da internet abrem como antes.
+
+Corrigido:
+
+- A recarga automática (WebSocket) falhava em endereço `https` com número de IP, como `https://127.0.0.1:5173`.
+
 ## 1.4.3
 
 Segurança:

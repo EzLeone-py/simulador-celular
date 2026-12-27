@@ -2,6 +2,18 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 1.4.4
+
+Security:
+
+- An `https` address on your local network asks before it opens when its certificate cannot be verified. The answer is saved for that certificate only: if it changes, the simulator sends nothing and asks again.
+- An accepted HTML file asks again if the folder it can read changes.
+- `localhost`, `http` addresses and internet sites open as before.
+
+Fixed:
+
+- Live reload (WebSocket) failed on `https` addresses that use an IP number, such as `https://127.0.0.1:5173`.
+
 ## 1.4.3
 
 Security:

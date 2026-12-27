@@ -73,7 +73,9 @@ Muitos sites proíbem ser mostrados dentro de outra página. Para eles aparecere
 
 É uma ferramenta de desenvolvimento, não um navegador. Use com os seus sites e não digite senha de banco ou de e-mail nela. Em janela remota (SSH, WSL, Codespaces), a passagem usa o endereço comum que o VS Code encaminha: os sites abertos nela dividem os cookies entre si e podem ser colocados em um quadro por outra página. Prefira janela local para testar site com login.
 
-Um arquivo `.html` fora de um projeto confiável (um download, por exemplo) pergunta antes de abrir, uma vez por arquivo. Ele carrega os arquivos de site da própria pasta, mas não vê a lista de arquivos nem lê `.pdf`, `.txt` e outros documentos. Para tirar esses limites, abra a pasta no VS Code e marque como confiável.
+Um arquivo `.html` fora de um projeto confiável (um download, por exemplo) pergunta antes de abrir, uma vez por arquivo e pasta. Ele carrega os arquivos de site da própria pasta, mas não vê a lista de arquivos nem lê `.pdf`, `.txt` e outros documentos. Para tirar esses limites, abra a pasta no VS Code e marque como confiável.
+
+Um endereço `https` da sua rede local (como `https://192.168.0.10:5173`) pergunta antes de abrir quando não dá para conferir o certificado, e pergunta de novo se o certificado mudar. `localhost` nunca pergunta.
 
 Para desligar a passagem, mude `simCel.usarIntermediario` para `false`. Sem ela, voltar e avançar não funcionam.
 

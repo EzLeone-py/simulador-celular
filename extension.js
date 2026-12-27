@@ -6,7 +6,7 @@ const fs = require('fs');
 const crypto = require('crypto');
 const { APARELHOS, aparelhosExtras, resolverId } = require('./src/aparelhos');
 const { ServidorLocal } = require('./src/servidor');
-const { Intermediario, trocarOrigem } = require('./src/intermediario');
+const { Intermediario, certificadoDuvidoso, trocarOrigem } = require('./src/intermediario');
 const textos = require('./media/textos');
 
 const { t } = textos;
@@ -14,6 +14,7 @@ const { t } = textos;
 const TIPO_PAINEL = 'simCel.painel';
 const CHAVE_ESTADO = 'simCel.estado';
 const CHAVE_LIBERADOS = 'simCel.arquivosLiberados';
+const CHAVE_CERTIFICADOS = 'simCel.certificadosAceitos';
 const CHAVES_VISUAIS = ['aparelho', 'girado', 'zoom', 'moldura', 'modo', 'favoritos', 'comparar', 'simularBrowser', 'browserIos', 'browserAndroid', 'temaBrowser', 'idioma'];
 
 const ESTADO_INICIAL = {
@@ -207,6 +208,12 @@ function soVisual(e) {
 
 // ---------- o que aparece dentro do aparelho ----------
 
+async function telaVazia() {
+  pararTudo();
+  await guardar({ fonte: null });
+  enviar({ tipo: 'carregar', url: '', exibir: '', sugestao: config().get('urlPadrao') });
+}
+
 async function carregarFonte() {
   const f = estado().fonte;
   if (f && f.tipo === 'arquivo') {
@@ -214,15 +221,12 @@ async function carregarFonte() {
       vscode.window.showWarningMessage(t('Simulator: the file {0} no longer exists.', path.basename(f.caminho)));
       return enviar({ tipo: 'carregar', url: '', exibir: '', sugestao: config().get('urlPadrao') });
     }
-    if (!(await liberarArquivo(f.caminho))) {
-      pararTudo();
-      await guardar({ fonte: null });
-      return enviar({ tipo: 'carregar', url: '', exibir: '', sugestao: config().get('urlPadrao') });
-    }
+    const raiz = raizDoSite(f.caminho); // uma vez só: a pasta mostrada na pergunta é a que vai ser servida
+    if (!(await liberarArquivo(f.caminho, raiz))) return telaVazia();
     if (!painel) return; // fechou o painel com a pergunta aberta
     try {
       pararIntermediario();
-      const url = await servirArquivo(f.caminho);
+      const url = await servirArquivo(f.caminho, raiz);
       return mostrar(url, { local: true, raiz: servidor.raiz });
     } catch (e) {
       vscode.window.showErrorMessage(t('Simulator: could not start the local server ({0}).', e.message));
@@ -241,10 +245,13 @@ async function mostrar(url, extra) {
 // recarrega no lugar): site da internet também pode proibir ser aberto em quadro. Se falhar ou estiver desligado, carrega direto.
 async function mostrarUrl(url) {
   if (config().get('usarIntermediario', true) && /^https?:\/\//i.test(url)) {
+    const certificado = await certificadoAceito(url);
+    if (!painel || (estado().fonte || {}).url !== url) return; // fechou ou foi para outro endereço enquanto isso
+    if (certificado === null) return telaVazia();
     try {
-      if (!intermediario || !intermediario.atende(url)) {
+      if (!intermediario || !intermediario.atende(url) || intermediario.certificado !== certificado) {
         pararIntermediario();
-        intermediario = await new Intermediario(url, { remoto: emRemoto(), segredo: segredo() }).iniciar();
+        intermediario = await new Intermediario(url, { remoto: emRemoto(), segredo: segredo(), certificado }).iniciar();
         intermediario.permitir(await enderecoReal(intermediario.url));
       }
       return mostrar(intermediario.urlDe(url), {
@@ -258,6 +265,24 @@ async function mostrarUrl(url) {
   }
   pararIntermediario();
   return mostrar(url, { local: false });
+}
+
+// Rede local com certificado que não confere (comum em servidor de desenvolvimento): pergunta uma vez por
+// certificado. Devolve a digital aceita, '' se não precisa, null se a pessoa não quis abrir.
+async function certificadoAceito(url) {
+  const digital = await certificadoDuvidoso(url);
+  if (!digital) return '';
+  const { origin } = new URL(url);
+  const aceitos = ctx.globalState.get(CHAVE_CERTIFICADOS, {});
+  if (aceitos[origin] === digital) return digital;
+  const abrir = t('Open page');
+  const escolha = await vscode.window.showWarningMessage(t('Open {0} in the simulator?', origin), {
+    modal: true,
+    detail: t('The certificate of this address could not be verified. This is common for a development server on your network. Open it only if you recognize the address.'),
+  }, abrir);
+  if (escolha !== abrir) return null;
+  await ctx.globalState.update(CHAVE_CERTIFICADOS, { ...aceitos, [origin]: digital });
+  return digital;
 }
 
 // Em SSH, WSL, Codespaces, o "localhost" é o da máquina remota: o VS Code encaminha a porta.
@@ -376,23 +401,22 @@ function doProjeto(arquivo) {
   return vscode.workspace.isTrusted && !!vscode.workspace.getWorkspaceFolder(vscode.Uri.file(arquivo));
 }
 
-// A página roda com acesso à pasta dela. Fora de um projeto confiável, pergunta uma vez por arquivo:
-// aceitar um download não libera o próximo que cair na mesma pasta.
-async function liberarArquivo(arquivo) {
+// A página roda com acesso à pasta dela. Fora de um projeto confiável, pergunta uma vez por arquivo e pasta:
+// aceitar um download não libera o próximo que cair ali, nem uma pasta maior se o index.html de cima aparecer depois.
+async function liberarArquivo(arquivo, raiz) {
   const liberados = ctx.globalState.get(CHAVE_LIBERADOS, []);
-  if (doProjeto(arquivo) || liberados.includes(arquivo)) return true;
+  if (doProjeto(arquivo) || liberados.some((l) => l.arquivo === arquivo && l.raiz === raiz)) return true;
   const abrir = t('Open page');
   const escolha = await vscode.window.showWarningMessage(t('Open {0} in the simulator?', path.basename(arquivo)), {
     modal: true,
-    detail: t('This page is not in a trusted project. It will be able to read other web files in {0}. Open it only if you know where it came from.', raizDoSite(arquivo)),
+    detail: t('This page is not in a trusted project. It will be able to read other web files in {0}. Open it only if you know where it came from.', raiz),
   }, abrir);
   if (escolha !== abrir) return false;
-  await ctx.globalState.update(CHAVE_LIBERADOS, [...liberados, arquivo]);
+  await ctx.globalState.update(CHAVE_LIBERADOS, [...liberados, { arquivo, raiz }]);
   return true;
 }
 
-async function servirArquivo(arquivo) {
-  const raiz = raizDoSite(arquivo);
+async function servirArquivo(arquivo, raiz) {
   if (!servidor || path.resolve(servidor.raiz).toLowerCase() !== path.resolve(raiz).toLowerCase()) {
     pararServidor();
     servidor = await new ServidorLocal(raiz).iniciar();

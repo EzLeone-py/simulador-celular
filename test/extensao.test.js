@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('fs');
+const https = require('https');
 const os = require('os');
 const path = require('path');
 const Module = require('module');
@@ -16,6 +17,8 @@ Module._resolveFilename = function (pedido, ...resto) {
 
 const vscode = require('vscode');
 const ext = require('../extension');
+const { enderecoLocal } = require('../src/intermediario');
+const { certificado } = require('./certificado');
 const reg = vscode._registro;
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -247,6 +250,20 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
       assert.doesNotMatch(await r.text(), /VAZOU|conta\.pdf/);
     }
 
+    // aceitou a página numa pasta; se a pasta que ela enxerga crescer, pergunta de novo
+    const sub = path.join(baixados, 'site');
+    fs.mkdirSync(sub);
+    fs.writeFileSync(path.join(sub, 'd.html'), '<p>d</p>');
+    reg.resposta = 'Open page';
+    assert.match(await abrir('site/d.html'), /:\d+\/d\.html$/);
+    reg.resposta = undefined;
+    assert.match(await abrir('site/d.html'), /:\d+\/d\.html$/, 'mesma pasta: não pergunta');
+    fs.writeFileSync(path.join(baixados, 'index.html'), '<p>i</p>');
+    assert.strictEqual(await abrir('site/d.html'), '', 'pasta maior: pergunta de novo');
+    reg.resposta = 'Open page';
+    assert.match(await abrir('site/d.html'), /\/site\/d\.html$/);
+    reg.resposta = undefined;
+
     // projeto que a pessoa não marcou como confiável vale como de fora
     reg.projeto = fs.mkdtempSync(path.join(os.tmpdir(), 'simcel-desconfiado-'));
     fs.writeFileSync(path.join(reg.projeto, 'c.html'), '<p>c</p>');
@@ -255,6 +272,37 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     assert.strictEqual(ultima(p, 'carregar').url, '');
     vscode.workspace.isTrusted = true;
     p.dispose();
+  });
+
+  await t.test('https da rede local com certificado que não confere: pergunta uma vez por certificado', async (t) => {
+    const ip = Object.values(os.networkInterfaces()).flat().map((i) => i.address).find((a) => enderecoLocal(`http://${a}/`) && !a.startsWith('127.'));
+    if (!ip) return t.skip('máquina sem endereço de rede local');
+    const app = https.createServer(certificado(), (req, res) => { res.setHeader('Content-Type', 'text/html'); res.end('<p>rede</p>'); });
+    await new Promise((ok) => app.listen(0, ip, ok));
+    const url = `https://${ip}:${app.address().port}/`;
+    await vscode.commands.executeCommand('simCel.abrir');
+    const p = reg.paineis[reg.paineis.length - 1];
+    await p.doPainel({ tipo: 'pronto' });
+    const abrir = async () => {
+      const n = p.enviadas.length;
+      await p.doPainel({ tipo: 'navegar', url });
+      for (let i = 0; i < 100 && !p.enviadas.slice(n).some((m) => m.tipo === 'carregar'); i++) await espera(30);
+      return ultima(p, 'carregar').url;
+    };
+    const antes = reg.avisos.length;
+    assert.strictEqual(await abrir(), '', 'cancelou: não abre nem carrega direto');
+    assert.strictEqual(memoria.get('simCel.estado').fonte, null);
+    reg.resposta = 'Open page';
+    assert.match(await abrir(), /^http:\/\/[0-9a-f]{32}\.localhost:/);
+    reg.resposta = undefined;
+    assert.match(await abrir(), /\.localhost:/);
+    assert.strictEqual(reg.avisos.length, antes + 2, 'mesmo certificado não pergunta de novo');
+    app.setSecureContext(certificado());
+    assert.strictEqual(await abrir(), '', 'certificado novo pergunta de novo');
+    assert.strictEqual(reg.avisos.length, antes + 3);
+    p.dispose();
+    app.close();
+    app.closeAllConnections();
   });
 
   await t.test('favoritos com IDs da lista antiga continuam valendo', async () => {

@@ -35,6 +35,27 @@ function enderecoLocal(url) {
   }
 }
 
+// Nesta máquina ninguém se põe no meio: o certificado de desenvolvimento (mkcert, Vite https) passa sem conferir.
+const nestaMaquina = (url) => enderecoLocal(url) && /^(localhost|.+\.localhost|\[::1\]|127\..+)$/i.test(new URL(url).hostname);
+
+const digital = (socket) => (socket.getPeerCertificate() || {}).fingerprint256;
+
+// Rede local com certificado que não confere: devolve a digital dele, para a pessoa decidir. '' = confere ou não respondeu.
+function certificadoDuvidoso(url) {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' || !enderecoLocal(url) || nestaMaquina(url)) return Promise.resolve('');
+  return new Promise((ok) => {
+    const s = tls.connect({ host: u.hostname, port: Number(u.port) || 443, rejectUnauthorized: false });
+    const fim = (valor) => {
+      s.destroy();
+      ok(valor);
+    };
+    s.setTimeout(4000, () => fim(''));
+    s.on('error', () => fim(''));
+    s.once('secureConnect', () => fim(s.authorized ? '' : digital(s) || ''));
+  });
+}
+
 function trocarOrigem(valor, de, para) {
   const v = String(valor);
   return v === de || v.startsWith(de + '/') || v.startsWith(de + '?') || v.startsWith(de + '#') ? para + v.slice(de.length) : v;
@@ -120,7 +141,9 @@ class Intermediario {
     const u = new URL(alvo);
     this.alvo = u;
     this.origemAlvo = u.origin;
-    this.local = enderecoLocal(alvo); // certificado de desenvolvimento só se aceita em endereço local
+    this.local = enderecoLocal(alvo);
+    this.certificado = opcoes.certificado || ''; // digital que a pessoa aceitou (rede local)
+    this.confere = !nestaMaquina(alvo) && !this.certificado;
     // Cada site ganha um endereço só dele e impossível de adivinhar: outro site não consegue pôr o app num quadro, e cookie não separa por porta, e em 127.0.0.1 um site receberia o do outro.
     // shortcut: em SSH/WSL/Codespaces fica 127.0.0.1 (só ele é encaminhado); separar quando o VS Code encaminhar *.localhost
     this.nome = opcoes.remoto ? '127.0.0.1' : crypto.createHmac('sha256', opcoes.segredo || crypto.randomBytes(32)).update(this.origemAlvo).digest('hex').slice(0, 32) + '.localhost';
@@ -198,6 +221,14 @@ class Intermediario {
     return Number(this.alvo.port) || (this.alvo.protocol === 'https:' ? 443 : 80);
   }
 
+  // Com certificado aceito pela pessoa, nada sai (nem cookie) antes de provar que é o mesmo.
+  quandoSeguro(socket, seguir, recusar) {
+    const ver = () => (digital(socket) === this.certificado ? seguir() : recusar());
+    // Não basta já haver digital: numa sessão retomada o Electron (não o Node puro) mostra a da conexão anterior antes de terminar esta.
+    if (socket.secureConnecting === false) ver(); // conexão reaproveitada
+    else socket.once('secureConnect', ver);
+  }
+
   repassar(req, res) {
     if (!this.aceita(req)) return this.erro(res, 403, t('Address not allowed.'));
     const cab = {};
@@ -218,12 +249,16 @@ class Intermediario {
       method: req.method,
       path: req.url,
       headers: cab,
-      rejectUnauthorized: !this.local, // local: certificado de desenvolvimento (mkcert, Vite https)
+      rejectUnauthorized: this.confere,
     }, (r) => this.devolver(req, res, r));
-    pedido.on('error', (e) => this.erro(res, 502,
-      t('The address {0} did not respond ({1}).', `<code>${escapar(this.origemAlvo)}</code>`, escapar(e.code || e.message)) + ' ' +
+    const endereco = `<code>${escapar(this.origemAlvo)}</code>`;
+    pedido.on('error', (e) => this.erro(res, 502, e.code === 'CERTIFICADO_MUDOU'
+      ? t('The certificate of {0} changed. Enter the address again to check it.', endereco)
+      : t('The address {0} did not respond ({1}).', endereco, escapar(e.code || e.message)) + ' ' +
       (this.local ? t('Is it running? Check your project terminal (npm run dev).') : t('Check the address and your connection.'))));
-    req.pipe(pedido);
+    if (!this.certificado) return req.pipe(pedido);
+    pedido.once('socket', (s) => this.quandoSeguro(s, () => req.pipe(pedido),
+      () => pedido.destroy(Object.assign(new Error('certificado'), { code: 'CERTIFICADO_MUDOU' }))));
   }
 
   devolver(req, res, r) {
@@ -262,7 +297,7 @@ class Intermediario {
     if (!this.aceita(req)) return socket.destroy();
     const opcoes = { host: this.alvo.hostname.replace(/^\[|\]$/g, ''), port: this.portaAlvo() };
     const destino = this.alvo.protocol === 'https:'
-      ? tls.connect({ ...opcoes, servername: this.alvo.hostname, rejectUnauthorized: !this.local })
+      ? tls.connect({ ...opcoes, servername: net.isIP(opcoes.host) ? '' : opcoes.host, rejectUnauthorized: this.confere })
       : net.connect(opcoes);
     let linhas = `${req.method} ${req.url} HTTP/${req.httpVersion}\r\n`;
     for (let i = 0; i < req.rawHeaders.length; i += 2) {
@@ -274,10 +309,14 @@ class Intermediario {
       else if (n === 'origin') valor = this.origemAlvo;
       linhas += `${nome}: ${valor}\r\n`;
     }
-    destino.write(linhas + '\r\n');
-    if (cabeca && cabeca.length) destino.write(cabeca);
-    destino.pipe(socket);
-    socket.pipe(destino);
+    const seguir = () => {
+      destino.write(linhas + '\r\n');
+      if (cabeca && cabeca.length) destino.write(cabeca);
+      destino.pipe(socket);
+      socket.pipe(destino);
+    };
+    if (this.certificado) this.quandoSeguro(destino, seguir, () => destino.destroy());
+    else seguir();
     this.tuneis.add(socket);
     this.tuneis.add(destino);
     const fechar = () => {
@@ -304,4 +343,4 @@ class Intermediario {
   }
 }
 
-module.exports = { Intermediario, enderecoLocal, ajustarCsp, ajustarCookie, trocarOrigem, HASH_JS, HASH_CSS };
+module.exports = { Intermediario, certificadoDuvidoso, enderecoLocal, ajustarCsp, ajustarCookie, trocarOrigem, HASH_JS, HASH_CSS };
