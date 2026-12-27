@@ -2,6 +2,12 @@
 
 [English](CHANGELOG.md)
 
+## 1.4.3
+
+Segurança:
+
+- A pergunta antes de abrir um HTML fora de um projeto confiável agora é por arquivo, não por pasta. Aceitar um download não libera o próximo.
+
 ## 1.4.2
 
 Segurança:

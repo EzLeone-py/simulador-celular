@@ -2,6 +2,12 @@
 
 [Português](CHANGELOG.pt-BR.md)
 
+## 1.4.3
+
+Security:
+
+- The question before opening an HTML file outside a trusted project is now once per file, not per folder. Accepting one download does not allow the next one.
+
 ## 1.4.2
 
 Security:

@@ -13,7 +13,7 @@ const { t } = textos;
 
 const TIPO_PAINEL = 'simCel.painel';
 const CHAVE_ESTADO = 'simCel.estado';
-const CHAVE_PASTAS = 'simCel.pastasLiberadas';
+const CHAVE_LIBERADOS = 'simCel.arquivosLiberados';
 const CHAVES_VISUAIS = ['aparelho', 'girado', 'zoom', 'moldura', 'modo', 'favoritos', 'comparar', 'simularBrowser', 'browserIos', 'browserAndroid', 'temaBrowser', 'idioma'];
 
 const ESTADO_INICIAL = {
@@ -214,7 +214,7 @@ async function carregarFonte() {
       vscode.window.showWarningMessage(t('Simulator: the file {0} no longer exists.', path.basename(f.caminho)));
       return enviar({ tipo: 'carregar', url: '', exibir: '', sugestao: config().get('urlPadrao') });
     }
-    if (!(await liberarPasta(f.caminho))) {
+    if (!(await liberarArquivo(f.caminho))) {
       pararTudo();
       await guardar({ fonte: null });
       return enviar({ tipo: 'carregar', url: '', exibir: '', sugestao: config().get('urlPadrao') });
@@ -376,18 +376,18 @@ function doProjeto(arquivo) {
   return vscode.workspace.isTrusted && !!vscode.workspace.getWorkspaceFolder(vscode.Uri.file(arquivo));
 }
 
-// A página roda com acesso à pasta dela. Fora de um projeto confiável, pergunta uma vez por pasta.
-async function liberarPasta(arquivo) {
-  const raiz = raizDoSite(arquivo);
-  const pastas = ctx.globalState.get(CHAVE_PASTAS, []);
-  if (doProjeto(arquivo) || pastas.includes(raiz)) return true;
+// A página roda com acesso à pasta dela. Fora de um projeto confiável, pergunta uma vez por arquivo:
+// aceitar um download não libera o próximo que cair na mesma pasta.
+async function liberarArquivo(arquivo) {
+  const liberados = ctx.globalState.get(CHAVE_LIBERADOS, []);
+  if (doProjeto(arquivo) || liberados.includes(arquivo)) return true;
   const abrir = t('Open page');
   const escolha = await vscode.window.showWarningMessage(t('Open {0} in the simulator?', path.basename(arquivo)), {
     modal: true,
-    detail: t('This page is not in a trusted project. It will be able to read other web files in {0}. Open it only if you know where it came from.', raiz),
+    detail: t('This page is not in a trusted project. It will be able to read other web files in {0}. Open it only if you know where it came from.', raizDoSite(arquivo)),
   }, abrir);
   if (escolha !== abrir) return false;
-  await ctx.globalState.update(CHAVE_PASTAS, [...pastas, raiz]);
+  await ctx.globalState.update(CHAVE_LIBERADOS, [...liberados, arquivo]);
   return true;
 }
 

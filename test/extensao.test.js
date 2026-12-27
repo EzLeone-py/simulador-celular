@@ -221,7 +221,7 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     novo.dispose();
   });
 
-  await t.test('HTML de fora do projeto: pergunta uma vez por pasta e não entrega a pasta', async () => {
+  await t.test('HTML de fora do projeto: pergunta uma vez por arquivo e não entrega a pasta', async () => {
     const baixados = fs.mkdtempSync(path.join(os.tmpdir(), 'simcel-baixados-'));
     for (const [n, v] of [['a.html', '<p>a</p>'], ['b.html', '<p>b</p>'], ['e.css', 'p{}'], ['conta.pdf', 'VAZOU'], ['senhas.txt', 'VAZOU'], ['x.xlsx', 'VAZOU']]) fs.writeFileSync(path.join(baixados, n), v);
     await vscode.commands.executeCommand('simCel.abrir');
@@ -233,10 +233,13 @@ test('extensão de ponta a ponta com VS Code falso', async (t) => {
     assert.strictEqual(await abrir('a.html'), '', 'cancelou: não abre');
     assert.strictEqual(memoria.get('simCel.estado').fonte, null, 'cancelou: não volta sozinho depois');
     reg.resposta = 'Open page';
-    const url = await abrir('a.html');
+    assert.match(await abrir('a.html'), /a\.html$/);
     reg.resposta = undefined;
-    assert.match(await abrir('b.html'), /b\.html$/);
-    assert.strictEqual(reg.avisos.length, antes + 2, 'mesma pasta liberada não pergunta de novo');
+    assert.strictEqual(await abrir('b.html'), '', 'aceitar um arquivo não libera outro da mesma pasta');
+    assert.strictEqual(reg.avisos.length, antes + 3);
+    const url = await abrir('a.html');
+    assert.match(url, /a\.html$/);
+    assert.strictEqual(reg.avisos.length, antes + 3, 'arquivo já aceito não pergunta de novo');
 
     for (const [c, status] of [['a.html', 200], ['e.css', 200], ['', 403], ['conta.pdf', 403], ['senhas.txt', 403], ['x.xlsx', 403]]) {
       const r = await fetch(new URL('/' + c, url));
