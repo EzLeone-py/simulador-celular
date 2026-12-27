@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="{{css}}">
+<title>Phone</title>
+</head>
+<body>
+<header class="barra">
+  <form class="endereco" id="formUrl" autocomplete="off">
+    <button type="button" class="ic" id="voltar" data-t-title="Back" data-t-aria="Back" disabled>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
+    </button>
+    <button type="button" class="ic" id="avancar" data-t-title="Forward" data-t-aria="Forward" disabled>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+    </button>
+    <button type="button" class="ic" id="recarregar" data-t-title="Reload" data-t-aria="Reload">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.2A5.3 5.3 0 1 1 11.9 4"/><path d="M12.4 1.6v2.9H9.5"/></svg>
+    </button>
+    <input id="url" type="text" spellcheck="false" placeholder="localhost:3000" data-t-aria="Page address">
+    <button type="submit" class="ic" data-t-title="Load this address (Enter)" data-t-aria="Load this address (Enter)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a2 2 0 0 1-2 2H3M6 6 3 9l3 3"/></svg>
+    </button>
+    <button type="button" class="ic" id="arquivo" data-t-title="Open an HTML file from your computer" data-t-aria="Open an HTML file from your computer">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 1.5H4.5a1 1 0 0 0-1 1v11a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1V5z"/><path d="M9 1.5V5h3.5"/></svg>
+    </button>
+    <button type="button" class="ic" id="externo" data-t-title="Open in your browser" data-t-aria="Open in your browser">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 7.5 8.5"/><path d="M11.5 9.5v3a1 1 0 0 1-1 1h-7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1h3"/></svg>
+    </button>
+    <button type="button" class="ic" id="devtools" data-t-title="Inspect (developer tools)" data-t-aria="Inspect (developer tools)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 4 2 8l3.5 4M10.5 4 14 8l-3.5 4"/></svg>
+    </button>
+  </form>
+  <div class="controles">
+    <select id="aparelho" data-t-aria="Device"></select>
+    <button type="button" class="ic" id="fav" aria-pressed="false">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.9l1.85 3.8 4.15.6-3 2.95.7 4.15L8 11.45 4.3 13.4 5 9.25 2 6.3l4.15-.6z"/></svg>
+    </button>
+    <button type="button" class="ic" id="girar" aria-pressed="false" data-t-title="Rotate (portrait / landscape)" data-t-aria="Rotate (portrait / landscape)">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="7" width="9.5" height="6.5" rx="1.2"/><path d="M7 2.5h3a3.5 3.5 0 0 1 3.5 3.5v2"/><path d="M11.8 6.6l1.7 1.7 1.7-1.7"/></svg>
+    </button>
+    <select id="zoom" data-t-aria="Zoom" data-t-title="Zoom">
+      <option value="encaixar" data-t="Fit"></option>
+      <option value="50">50%</option>
+      <option value="75">75%</option>
+      <option value="100">100%</option>
+      <option value="125">125%</option>
+      <option value="150">150%</option>
+    </select>
+    <select id="moldura" data-t-aria="Frame" data-t-title="Frame">
+      <option value="escura" data-t="Dark frame"></option>
+      <option value="prata" data-t="Silver frame"></option>
+      <option value="nenhuma" data-t="No frame"></option>
+    </select>
+    <details class="ajustes" id="ajustes">
+      <summary data-t="Browser settings"></summary>
+      <div class="gaveta">
+        <label class="opcao"><input type="checkbox" id="simular"><strong data-t="Simulate a real browser"></strong></label>
+        <div class="colunas">
+          <div><h2 id="tituloIos">iPhone</h2><fieldset id="browserIos" aria-labelledby="tituloIos"></fieldset></div>
+          <div><h2 id="tituloAndroid">Android</h2><fieldset id="browserAndroid" aria-labelledby="tituloAndroid"></fieldset></div>
+        </div>
+        <label class="linha"><span data-t="Bar color"></span>
+          <select id="tema">
+            <option value="escuro" data-t="Dark"></option>
+            <option value="claro" data-t="Light"></option>
+          </select>
+        </label>
+        <p id="notaSafari" data-t="Safari takes its color from the page."></p>
+        <p data-t="Only Back, Forward and Reload work. The other buttons are drawings."></p>
+        <p data-t="Bars appear in portrait, on phones. Tablets show the clean page."></p>
+      </div>
+    </details>
+    <div class="alternar" role="group" data-t-aria="Mode">
+      <button type="button" id="modoUm" aria-pressed="true" data-t="1 device"></button>
+      <button type="button" id="modoComparar" aria-pressed="false" data-t="Compare"></button>
+    </div>
+  </div>
+  <nav class="favoritos" id="favoritos" data-t-aria="Favorite devices"></nav>
+</header>
+<main class="palco" id="palco"></main>
+<footer class="rodape">
+  <span class="info" id="info"></span>
+  <select id="idioma" data-t-aria="Language" data-t-title="Language">
+    <option value="auto" data-t="Automatic"></option>
+    <option value="en">English</option>
+    <option value="pt-BR">Português</option>
+  </select>
+  <span class="limites" data-t="ⓘ Limits" data-t-title="The simulator shows the real screen size of each device. These stay the same as on your computer: touch (here it is the mouse), the user agent and the pixel density (DPR). Browser bars are drawn in portrait and do not shrink when you scroll. Links to another site leave the simulator proxy, and some sites refuse to open inside another page. For the final check, open the page on a real phone."></span>
+</footer>
+<script nonce="{{nonce}}" src="{{textos}}"></script>
+<script nonce="{{nonce}}" src="{{browsers}}"></script>
+<script nonce="{{nonce}}" src="{{js}}"></script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+name: Something did not work
+description: Tell us what went wrong so we can repeat it here. (Algo não funcionou.)
+labels: [bug]
+body:
+  - type: textarea
+    id: passos
+    attributes:
+      label: What you did and what appeared
+      description: English or Portuguese. (Pode escrever em português.)
+      placeholder: 1. Opened localhost:3000  2. Chose iPhone 17  3. The screen went blank
+    validations:
+      required: true
+  - type: input
+    id: aparelho
+    attributes:
+      label: Device and browser chosen in the simulator
+  - type: input
+    id: versoes
+    attributes:
+      label: Versions of the extension, VS Code and your system
+      placeholder: 1.4.1, VS Code 1.100, Windows 11
+    validations:
+      required: true
+  - type: dropdown
+    id: origem
+    attributes:
+      label: What was open
+      options: [Local server, HTML file, Internet site]

@@ -1,0 +1,317 @@
+{
+  "name": "simulador-celular",
+  "displayName": "%displayName%",
+  "description": "%description%",
+  "version": "1.4.1",
+  "publisher": "ezleone-py",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/EzLeone-py/simulador-celular.git"
+  },
+  "bugs": {
+    "url": "https://github.com/EzLeone-py/simulador-celular/issues"
+  },
+  "homepage": "https://github.com/EzLeone-py/simulador-celular#readme",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Testing",
+    "Other"
+  ],
+  "keywords": [
+    "mobile",
+    "preview",
+    "iphone",
+    "android",
+    "ipad",
+    "responsive",
+    "simulator",
+    "celular",
+    "simulador",
+    "safari"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onStartupFinished",
+    "onWebviewPanel:simCel.painel"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "simCel.abrir",
+        "title": "%cmd.abrir%",
+        "category": "%displayName%",
+        "icon": "$(device-mobile)"
+      },
+      {
+        "command": "simCel.abrirUrl",
+        "title": "%cmd.abrirUrl%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.abrirArquivo",
+        "title": "%cmd.abrirArquivo%",
+        "category": "%displayName%",
+        "icon": "$(device-mobile)"
+      },
+      {
+        "command": "simCel.trocarAparelho",
+        "title": "%cmd.trocarAparelho%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.girar",
+        "title": "%cmd.girar%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.recarregar",
+        "title": "%cmd.recarregar%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.favorito1",
+        "title": "%cmd.favorito1%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.favorito2",
+        "title": "%cmd.favorito2%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.favorito3",
+        "title": "%cmd.favorito3%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.favorito4",
+        "title": "%cmd.favorito4%",
+        "category": "%displayName%"
+      },
+      {
+        "command": "simCel.favorito5",
+        "title": "%cmd.favorito5%",
+        "category": "%displayName%"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "simCel.abrirArquivo",
+          "when": "resourceLangId == html",
+          "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "simCel.abrirArquivo",
+          "when": "resourceLangId == html",
+          "group": "navigation@90"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "simCel.abrirArquivo",
+          "when": "resourceLangId == html",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "simCel.abrirArquivo",
+          "when": "editorLangId == html"
+        },
+        {
+          "command": "simCel.girar",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.recarregar",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.favorito1",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.favorito2",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.favorito3",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.favorito4",
+          "when": "simCel.aberto"
+        },
+        {
+          "command": "simCel.favorito5",
+          "when": "simCel.aberto"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "simCel.favorito1",
+        "key": "ctrl+alt+1",
+        "mac": "cmd+alt+1",
+        "when": "activeWebviewPanelId == 'simCel.painel'"
+      },
+      {
+        "command": "simCel.favorito2",
+        "key": "ctrl+alt+2",
+        "mac": "cmd+alt+2",
+        "when": "activeWebviewPanelId == 'simCel.painel'"
+      },
+      {
+        "command": "simCel.favorito3",
+        "key": "ctrl+alt+3",
+        "mac": "cmd+alt+3",
+        "when": "activeWebviewPanelId == 'simCel.painel'"
+      },
+      {
+        "command": "simCel.favorito4",
+        "key": "ctrl+alt+4",
+        "mac": "cmd+alt+4",
+        "when": "activeWebviewPanelId == 'simCel.painel'"
+      },
+      {
+        "command": "simCel.favorito5",
+        "key": "ctrl+alt+5",
+        "mac": "cmd+alt+5",
+        "when": "activeWebviewPanelId == 'simCel.painel'"
+      }
+    ],
+    "configuration": {
+      "title": "%displayName%",
+      "properties": {
+        "simCel.urlPadrao": {
+          "type": "string",
+          "default": "http://localhost:3000",
+          "description": "%cfg.urlPadrao%"
+        },
+        "simCel.recarregarUrlAoSalvar": {
+          "type": "boolean",
+          "default": false,
+          "description": "%cfg.recarregarUrlAoSalvar%"
+        },
+        "simCel.usarIntermediario": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.usarIntermediario%"
+        },
+        "simCel.mostrarNaBarraDeStatus": {
+          "type": "boolean",
+          "default": true,
+          "description": "%cfg.mostrarNaBarraDeStatus%"
+        },
+        "simCel.aparelhosExtras": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "%cfg.aparelhosExtras%",
+          "items": {
+            "type": "object",
+            "anyOf": [
+              {
+                "required": [
+                  "name",
+                  "width",
+                  "height"
+                ]
+              },
+              {
+                "required": [
+                  "nome",
+                  "largura",
+                  "altura"
+                ]
+              }
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "width": {
+                "type": "number"
+              },
+              "height": {
+                "type": "number"
+              },
+              "dpr": {
+                "type": "number",
+                "default": 2
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "island",
+                  "notch",
+                  "drop",
+                  "home",
+                  "hole",
+                  "straight",
+                  "tablet"
+                ],
+                "enumDescriptions": [
+                  "%tipo.ilha%",
+                  "%tipo.entalhe%",
+                  "%tipo.gota%",
+                  "%tipo.botao%",
+                  "%tipo.furo%",
+                  "%tipo.reto%",
+                  "%tipo.tablet%"
+                ]
+              },
+              "nome": {
+                "type": "string"
+              },
+              "largura": {
+                "type": "number"
+              },
+              "altura": {
+                "type": "number"
+              },
+              "tipo": {
+                "type": "string",
+                "enum": [
+                  "ilha",
+                  "entalhe",
+                  "gota",
+                  "botao",
+                  "furo",
+                  "reto",
+                  "tablet"
+                ],
+                "enumDescriptions": [
+                  "%tipo.ilha%",
+                  "%tipo.entalhe%",
+                  "%tipo.gota%",
+                  "%tipo.botao%",
+                  "%tipo.furo%",
+                  "%tipo.reto%",
+                  "%tipo.tablet%"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "icon": "media/icone.png",
+  "scripts": {
+    "test": "node --test test/aparelhos.test.js test/browsers.test.js test/extensao.test.js test/intermediario.test.js test/servidor.test.js test/textos.test.js",
+    "painel": "node test/harness.js",
+    "pacote": "npx @vscode/vsce package"
+  }
+}

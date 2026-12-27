@@ -1,0 +1,18 @@
+name: Request a device or browser
+description: A phone, tablet or browser that is missing. (Falta um aparelho ou browser.)
+labels: [device]
+body:
+  - type: input
+    id: modelo
+    attributes:
+      label: Device model or browser
+      placeholder: Galaxy Z Flip7
+    validations:
+      required: true
+  - type: textarea
+    id: medida
+    attributes:
+      label: Width, height and DPR, with the source
+      description: In CSS pixels, in portrait. A published link works, and so does a photo of the device showing innerWidth and innerHeight. English or Portuguese. (Pode escrever em português.)
+    validations:
+      required: true

@@ -1,0 +1,10 @@
+test/**
+docs/**
+exemplos/**
+.github/**
+CONTRIBUTING*.md
+*.vsix
+.gitignore
+node_modules/**
+.vscode/**
+.gitattributes

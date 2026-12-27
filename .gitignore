@@ -1,0 +1,3 @@
+*.vsix
+test/_harness/
+node_modules/

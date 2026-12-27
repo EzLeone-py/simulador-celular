@@ -1,0 +1,11 @@
+name: Suggest an improvement
+description: What would help you in your work. (Sugerir uma melhoria.)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: ideia
+    attributes:
+      label: What do you want to do that you cannot do today?
+      description: English or Portuguese. (Pode escrever em português.)
+    validations:
+      required: true
